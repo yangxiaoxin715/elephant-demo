@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ text.title }} · 大象背诵</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="container">
+  <header class="session-header">
+    <a href="/" class="btn-ghost">← 返回</a>
+    <div class="session-title">
+      <h2>《{{ text.title }}》</h2>
+      <span class="text-meta">{{ text.author }} · {{ text.dynasty }}</span>
+      {% if text_status.mastered %}
+        <span class="text-status-bar mastered-bar">🏆 已通关 · 历史最佳 {{ '⭐' * text_status.best_stars }} · 考前复习模式</span>
+      {% elif text_status.count == 0 %}
+        <span class="text-status-bar new-bar">🔓 首次解锁！准备开始第一次挑战</span>
+      {% else %}
+        <span class="text-status-bar progress-bar-status">
+          ⚔️ 第{{ text_status.count + 1 }}次挑战
+          · 上次 {{ text_status.last_score | int }}分 {{ '⭐' * text_status.best_stars if text_status.best_stars else '' }}
+          {% if text_status.next_review %} · 下次复习 {{ text_status.next_review[5:] | replace('-', '/') }}{% endif %}
+        </span>
+      {% endif %}
+    </div>
+    <div class="step-indicator">
+      <span class="step active" id="dot1">踩点</span>
+      <span class="step-line"></span>
+      <span class="step" id="dot2">破译</span>
+      <span class="step-line"></span>
+      <span class="step" id="dot3">备战</span>
+      <span class="step-line"></span>
+      <span class="step" id="dot4">BOSS战</span>
+    </div>
+  </header>
+
+  <!-- Step 1: 踩点 -->
+  <div class="step-panel active" id="panel1">
+    <div class="card">
+      <div class="step-label">🗺️ 踩点——侦察关卡地形</div>
+      <p class="step-desc">大声读出来，给大脑"上紧弦"。时间到或读完就进入下一步。</p>
+      <div class="timer-ring">
+        <div class="timer-display" id="timer1">
+          <span class="timer-num" id="timer1-num">{{ text.timers.step1 // 60 }}:00</span>
+          <span class="timer-label">分钟</span>
+        </div>
+      </div>
+      <div class="text-content" id="content1">
+        {{ text.content | replace('\n', '<br>') | safe }}
+      </div>
+      <div class="step-actions">
+        <button class="btn-secondary" onclick="startTimer(1, {{ text.timers.step1 }})">开始计时</button>
+        <button class="btn-primary" onclick="goStep(2)">已读完，下一步 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 2: 破译 -->
+  <div class="step-panel" id="panel2">
+    <div class="card">
+      <div class="step-label">🔍 破译——解码古文密码</div>
+      <p class="step-desc">逐句理解意思，把古文密码破译出来，这是第二遍记忆。</p>
+      <div class="timer-ring">
+        <div class="timer-display">
+          <span class="timer-num" id="timer2-num">{{ text.timers.step2 // 60 }}:00</span>
+          <span class="timer-label">分钟</span>
+        </div>
+      </div>
+      <div class="sentence-annotations">
+        {% for sa in text.sentence_annotations %}
+        <div class="sa-item">
+          <div class="sa-original">{{ sa.original }}</div>
+          <div class="sa-meaning">{{ sa.meaning }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% if text.annotations %}
+      <details class="ann-details">
+        <summary>📖 字词注释（点击展开）</summary>
+        <div class="annotations-grid" style="margin-top: 10px;">
+          {% for ann in text.annotations %}
+          <div class="ann-item">
+            <span class="ann-word">{{ ann.word }}</span>
+            <span class="ann-note">{{ ann.note }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </details>
+      {% endif %}
+      <div class="step-actions">
+        <button class="btn-secondary" onclick="startTimer(2, {{ text.timers.step2 }})">开始计时</button>
+        <button class="btn-primary" onclick="goStep(3)">已理解，下一步 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 3: 备战 -->
+  <div class="step-panel" id="panel3">
+    <div class="card">
+      <div class="step-label">⚔️ 备战——武装自己准备决战</div>
+      <p class="step-desc">读译文和赏析，同时在脑中默想原文——这是第三、四遍记忆。</p>
+      <div class="timer-ring">
+        <div class="timer-display">
+          <span class="timer-num" id="timer3-num">{{ text.timers.step3 // 60 }}:00</span>
+          <span class="timer-label">分钟</span>
+        </div>
+      </div>
+      <div class="translation-box">
+        <h4>📝 译文</h4>
+        <p>{{ text.translation | replace('\n', '<br>') | safe }}</p>
+      </div>
+      <div class="analysis-box">
+        <h4>💡 赏析</h4>
+        <p>{{ text.analysis }}</p>
+      </div>
+      <div class="step-actions">
+        <button class="btn-secondary" onclick="startTimer(3, {{ text.timers.step3 }})">开始计时</button>
+        <button class="btn-primary" onclick="goStep(4)">准备好了，开始回忆 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 4: BOSS战 -->
+  <div class="step-panel" id="panel4">
+    <div class="card recall-panel">
+      <div class="step-label">💥 BOSS战——不看原文，凭记忆出招！</div>
+      <p class="step-desc">把记住的内容写下来或说出来。写多少算多少，写完就发起挑战！</p>
+      <div class="recall-hint">
+        <span>💡 提示：可以打字，也可以点麦克风说出来。说完按停止，再提交。</span>
+      </div>
+
+      <!-- 语音按钮区 -->
+      <div class="voice-bar" id="voice-bar">
+        <button class="voice-btn" id="voice-btn" onclick="toggleVoice()">
+          <span class="voice-icon">🎙️</span>
+          <span id="voice-label">点击说出来</span>
+        </button>
+        <div class="voice-status" id="voice-status"></div>
+      </div>
+
+      <textarea
+        id="recall-input"
+        class="recall-textarea"
+        placeholder="在这里输入你记住的内容，或者点上方麦克风朗读..."
+        rows="10"
+      ></textarea>
+      <div class="recall-actions">
+        <button class="btn-primary btn-large" id="submit-btn" onclick="submitRecall()">
+          💥 发起挑战 →
+        </button>
+      </div>
+      <div id="loading" class="loading-state" style="display:none">
+        <div class="spinner"></div>
+        <p>AI 正在对比分析中...</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const TEXT_ID = {{ text.id }};
+let startTime = Date.now();
+let timers = {};
+
+function goStep(step) {
+  // 隐藏所有面板
+  document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.step').forEach(d => d.classList.remove('active'));
+
+  // 显示目标面板
+  document.getElementById('panel' + step).classList.add('active');
+  const dotId = step === 4 ? 'dot4' : 'dot' + step;
+  document.getElementById(dotId).classList.add('active');
+
+  // 自动开始计时（非回忆步骤）
+  const timerMap = { 1: {{ text.timers.step1 }}, 2: {{ text.timers.step2 }}, 3: {{ text.timers.step3 }} };
+  if (step <= 3) {
+    startTimer(step, timerMap[step]);
+  }
+
+  window.scrollTo(0, 0);
+}
+
+function startTimer(step, seconds) {
+  if (timers[step]) {
+    clearInterval(timers[step]);
+  }
+  const numEl = document.getElementById('timer' + step + '-num');
+  let remaining = seconds;
+
+  function update() {
+    const m = Math.floor(remaining / 60);
+    const s = remaining % 60;
+    numEl.textContent = m + ':' + String(s).padStart(2, '0');
+    if (remaining <= 0) {
+      clearInterval(timers[step]);
+      numEl.style.color = '#e74c3c';
+      numEl.textContent = '时间到！';
+    }
+    remaining--;
+  }
+
+  update();
+  timers[step] = setInterval(update, 1000);
+}
+
+async function submitRecall() {
+  const recallText = document.getElementById('recall-input').value;
+  const timeSpent = Math.floor((Date.now() - startTime) / 1000);
+
+  document.getElementById('submit-btn').disabled = true;
+  document.getElementById('loading').style.display = 'flex';
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 55000); // 55秒超时
+
+  try {
+    const resp = await fetch('/session/' + TEXT_ID + '/recall', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ recall_text: recallText, time_spent: timeSpent }),
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (!resp.ok) {
+      throw new Error('server_' + resp.status);
+    }
+    const data = await resp.json();
+    if (data.session_id) {
+      window.location.href = '/result/' + data.session_id;
+    }
+  } catch (e) {
+    clearTimeout(timer);
+    let msg = '提交失败，请重试。';
+    if (e.name === 'AbortError') {
+      msg = 'AI 分析超时（网络较慢），请再试一次。';
+    } else if (e.message && e.message.startsWith('server_')) {
+      msg = '服务器出错（' + e.message.replace('server_', '') + '），请查看终端日志。';
+    }
+    alert(msg);
+    document.getElementById('submit-btn').disabled = false;
+    document.getElementById('loading').style.display = 'none';
+  }
+}
+
+// 自动开始第一步计时
+startTimer(1, {{ text.timers.step1 }});
+
+// ===== 语音识别 =====
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+let isListening = false;
+let interimSpan = '';
+
+function initVoice() {
+  if (!SpeechRecognition) {
+    document.getElementById('voice-bar').innerHTML =
+      '<p style="color:#999;font-size:13px;">⚠️ 当前浏览器不支持语音输入，请用 Safari 或 Chrome。</p>';
+    return;
+  }
+
+  recognition = new SpeechRecognition();
+  recognition.lang = 'zh-CN';
+  recognition.continuous = true;       // 持续录音，不自动停
+  recognition.interimResults = true;   // 显示中间识别结果
+
+  recognition.onresult = (event) => {
+    const textarea = document.getElementById('recall-input');
+    let interim = '';
+    let final = '';
+
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const transcript = event.results[i][0].transcript;
+      if (event.results[i].isFinal) {
+        final += transcript;
+      } else {
+        interim += transcript;
+      }
+    }
+
+    // 把确认结果追加到 textarea，中间结果显示在状态条
+    if (final) {
+      textarea.value += final;
+      textarea.scrollTop = textarea.scrollHeight;
+    }
+    document.getElementById('voice-status').textContent = interim ? '识别中：' + interim : '';
+  };
+
+  recognition.onerror = (e) => {
+    const msg = {
+      'not-allowed': '未获得麦克风权限，请在浏览器设置中允许。',
+      'no-speech':   '没有检测到声音，请说话。',
+      'network':     '网络错误，请检查连接。',
+    }[e.error] || '语音识别出错：' + e.error;
+    document.getElementById('voice-status').textContent = msg;
+    stopVoice();
+  };
+
+  recognition.onend = () => {
+    // continuous 模式下意外停止时自动重启（除非主动停止）
+    if (isListening) recognition.start();
+  };
+}
+
+function toggleVoice() {
+  if (!recognition) initVoice();
+  if (!recognition) return;
+
+  if (isListening) {
+    stopVoice();
+  } else {
+    startVoice();
+  }
+}
+
+function startVoice() {
+  isListening = true;
+  recognition.start();
+  const btn = document.getElementById('voice-btn');
+  btn.classList.add('recording');
+  document.getElementById('voice-label').textContent = '录音中…点击停止';
+  document.getElementById('voice-status').textContent = '正在听…';
+}
+
+function stopVoice() {
+  isListening = false;
+  if (recognition) recognition.stop();
+  const btn = document.getElementById('voice-btn');
+  btn.classList.remove('recording');
+  document.getElementById('voice-label').textContent = '点击说出来';
+  document.getElementById('voice-status').textContent = '';
+}
+</script>
+</body>
+</html>

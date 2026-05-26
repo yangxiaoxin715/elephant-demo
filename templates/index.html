@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>大象背诵</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="container">
+  <header class="app-header">
+    <div class="logo">🐘</div>
+    <div>
+      <h1>大象背诵</h1>
+      <p class="date">{{ today }}</p>
+    </div>
+  </header>
+
+  <!-- 闯关进度 -->
+  <section class="card progress-card">
+    <div class="progress-header">
+      <div class="progress-left">
+        <div class="progress-title">⚔️ 第一赛季 · 闯关进度</div>
+        <div class="progress-big">
+          {{ progress.mastered + progress.learning }}
+          <span class="progress-big-sub">/ {{ progress.total }} 关</span>
+        </div>
+      </div>
+      <div class="progress-right">
+        <div class="progress-pct">{{ progress.pct }}%</div>
+        <div class="progress-pct-sub">已解锁</div>
+      </div>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-track">
+        <div class="progress-bar-mastered" style="width:{{ (progress.mastered / progress.total * 100) | round | int }}%"></div>
+        <div class="progress-bar-learning" style="width:{{ (progress.learning / progress.total * 100) | round | int }}%"></div>
+      </div>
+    </div>
+    <div class="progress-legend">
+      <div class="legend-item"><span class="legend-dot mastered"></span>已通关 {{ progress.mastered }} 关</div>
+      <div class="legend-item"><span class="legend-dot learning"></span>挑战中 {{ progress.learning }} 关</div>
+      <div class="legend-item"><span class="legend-dot not-started"></span>待解锁 {{ progress.not_started }} 关</div>
+    </div>
+  </section>
+
+  <!-- 今日关卡 -->
+  <section class="card today-plan">
+    <div class="card-header">
+      <h2>🗡️ 今日关卡</h2>
+      <form action="/plan/refresh" method="post" style="display:inline">
+        <button type="submit" class="btn-ghost btn-sm">重新生成</button>
+      </form>
+    </div>
+    {% if plan_reason %}
+    <p class="plan-reason">{{ plan_reason }}</p>
+    {% endif %}
+
+    {% if review_texts %}
+    <div class="text-group">
+      <h3 class="group-label review-label">⚔️ 重新挑战</h3>
+      {% for text in review_texts %}
+      <div class="text-card {% if text.id in done_ids %}done{% endif %}">
+        <div class="text-info">
+          <span class="text-title">《{{ text.title }}》</span>
+          <span class="text-meta">{{ text.author }} · 约{{ (text.timers.step1 + text.timers.step2 + text.timers.step3) // 60 }}分钟</span>
+        </div>
+        <div class="text-actions">
+          {% if text.id in done_ids %}
+          <span class="badge done-badge">✅ 今日已打卡</span>
+          <a href="/session/{{ text.id }}" class="btn-ghost btn-sm">再战</a>
+          {% else %}
+          <a href="/session/{{ text.id }}" class="btn-primary">出战 →</a>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if new_texts %}
+    <div class="text-group">
+      <h3 class="group-label new-label">🔓 解锁新关卡</h3>
+      {% for text in new_texts %}
+      <div class="text-card {% if text.id in done_ids %}done{% endif %}">
+        <div class="text-info">
+          <span class="text-title">《{{ text.title }}》</span>
+          <span class="text-meta">{{ text.author }} · 约{{ (text.timers.step1 + text.timers.step2 + text.timers.step3) // 60 }}分钟</span>
+        </div>
+        <div class="text-actions">
+          {% if text.id in done_ids %}
+          <span class="badge done-badge">✅ 今日已打卡</span>
+          <a href="/session/{{ text.id }}" class="btn-ghost btn-sm">再战</a>
+          {% else %}
+          <a href="/session/{{ text.id }}" class="btn-primary">出战 →</a>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if not review_texts and not new_texts %}
+    <div class="empty-state">
+      <p>🎉 今日关卡已全部完成！明天继续冒险。</p>
+    </div>
+    {% endif %}
+  </section>
+
+  <!-- 关卡地图 -->
+  <section class="card">
+    <h2>🗺️ 关卡地图</h2>
+    <p class="subtitle">点击任意关卡随时挑战</p>
+    <div class="level-map">
+      {% for text in all_texts %}
+      {% if text.id in mastered_ids %}
+        <a href="/session/{{ text.id }}" class="level-card mastered">
+          <span class="level-stars">⭐⭐⭐</span>
+          <span class="level-title">《{{ text.title }}》</span>
+          <span style="font-size:11px;opacity:0.7">已通关</span>
+        </a>
+      {% elif text.id in learning_ids %}
+        <a href="/session/{{ text.id }}" class="level-card learning">
+          <span class="level-icon">⚔️</span>
+          <span class="level-title">《{{ text.title }}》</span>
+          <span style="font-size:11px;color:#6366f1">挑战中</span>
+        </a>
+      {% else %}
+        <a href="/session/{{ text.id }}" class="level-card locked">
+          <span class="level-icon">🔒</span>
+          <span class="level-title">《{{ text.title }}》</span>
+          <span style="font-size:11px">待解锁</span>
+        </a>
+      {% endif %}
+      {% endfor %}
+    </div>
+  </section>
+
+  <footer class="app-footer">
+    <p>大象记忆法 · 每天10分钟 · 长期积累</p>
+    <p style="margin-top:6px;font-size:12px;color:var(--text-muted)">
+      当前账号：{{ current_user }} &nbsp;·&nbsp;
+      <a href="/logout" style="color:var(--text-muted)">退出</a>
+    </p>
+  </footer>
+</div>
+</body>
+</html>

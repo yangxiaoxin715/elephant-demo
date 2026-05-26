@@ -1,0 +1,8 @@
+.env
+elephant.db
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+data/texts.json.bak

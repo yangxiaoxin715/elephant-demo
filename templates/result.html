@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>背诵结果 · 大象背诵</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="container">
+  <header class="session-header">
+    <a href="/" class="btn-ghost">← 首页</a>
+    <h2>⚔️ 战报</h2>
+    <div></div>
+  </header>
+
+  <!-- 得分卡 -->
+  <div class="card score-card">
+    <div class="score-circle {% if session.score >= 90 %}excellent{% elif session.score >= 70 %}good{% else %}needs-work{% endif %}">
+      <span class="score-num">{{ session.score | int }}</span>
+      <span class="score-unit">分</span>
+    </div>
+    <h3 class="score-title">《{{ text.title }}》</h3>
+
+    {% if session.score >= 90 %}
+      <span class="battle-stars">⭐⭐⭐</span>
+      <p class="battle-cry three-star">完美通关！古诗词大师！</p>
+    {% elif session.score >= 70 %}
+      <span class="battle-stars">⭐⭐☆</span>
+      <p class="battle-cry two-star">再战一次，三星就在眼前！</p>
+    {% else %}
+      <span class="battle-stars">⭐☆☆</span>
+      <p class="battle-cry one-star">不怕，明天继续，终会通关！</p>
+    {% endif %}
+
+    <p class="score-feedback">{{ session.feedback if session.feedback else '' }}</p>
+
+    <div class="score-stats">
+      <div class="stat">
+        <span class="stat-num green">{{ session.correct | length }}</span>
+        <span class="stat-label">✅ 句正确</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num orange">{{ session.errors | length }}</span>
+        <span class="stat-label">⚠️ 句有误</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num red">{{ session.missing | length }}</span>
+        <span class="stat-label">❌ 句遗漏</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 错误详情 -->
+  {% if session.errors %}
+  <div class="card">
+    <h3>⚠️ 需要纠正</h3>
+    {% for err in session.errors %}
+    <div class="error-item">
+      <div class="error-original"><span class="label">原文：</span>{{ err.original }}</div>
+      <div class="error-recalled"><span class="label">你写的：</span>{{ err.recalled }}</div>
+      {% if err.diff %}
+      <div class="error-diff"><span class="label">错误处：</span><span class="highlight-error">{{ err.diff }}</span></div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- 遗漏 -->
+  {% if session.missing %}
+  <div class="card">
+    <h3>❌ 完全遗漏的句子</h3>
+    <p class="tip">把这些句子多读几遍，明天重点复习。</p>
+    {% for line in session.missing %}
+    <div class="missing-item">{{ line }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- 原文对照 -->
+  <div class="card collapsible">
+    <div class="collapsible-header" onclick="toggleOriginal()">
+      <h3>📄 原文对照</h3>
+      <span id="toggle-icon">展开 ▼</span>
+    </div>
+    <div id="original-content" style="display:none">
+      <div class="text-content">
+        {{ text.content | replace('\n', '<br>') | safe }}
+      </div>
+    </div>
+  </div>
+
+  <!-- 下次复习提示 -->
+  {% if next_review_date %}
+  <div class="card next-review-card">
+    <span class="next-review-label">📅 下次复习：</span>
+    <span class="next-review-date">{{ next_review_date }}</span>
+  </div>
+  {% endif %}
+
+  <!-- 操作按钮 -->
+  <div class="card action-card">
+    <a href="/session/{{ text.id }}" class="btn-primary btn-large">⚔️ 再战一次</a>
+    <a href="/" class="btn-ghost btn-large">🗺️ 返回地图</a>
+  </div>
+
+  <!-- 今日剩余任务 -->
+  {% if review_texts or new_texts %}
+  <div class="card tomorrow-plan">
+    <h3>📋 今日还有</h3>
+    {% if review_texts %}
+    <div class="mini-text-list">
+      <span class="mini-label review-label">复习：</span>
+      {% for t in review_texts %}
+      <a href="/session/{{ t.id }}" class="mini-chip">《{{ t.title }}》</a>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% if new_texts %}
+    <div class="mini-text-list">
+      <span class="mini-label new-label">新学：</span>
+      {% for t in new_texts %}
+      <a href="/session/{{ t.id }}" class="mini-chip">《{{ t.title }}》</a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<script>
+function toggleOriginal() {
+  const content = document.getElementById('original-content');
+  const icon = document.getElementById('toggle-icon');
+  if (content.style.display === 'none') {
+    content.style.display = 'block';
+    icon.textContent = '收起 ▲';
+  } else {
+    content.style.display = 'none';
+    icon.textContent = '展开 ▼';
+  }
+}
+</script>
+</body>
+</html>
