@@ -3,6 +3,13 @@ import os
 from datetime import date
 from flask import Flask, render_template, request, jsonify, redirect, url_for, session
 
+# 自动加载 .env 文件
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
+
 import db
 import ai
 import planner
