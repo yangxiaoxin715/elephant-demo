@@ -18,7 +18,7 @@ MAX_NEW = 1            # 每天最多新学篇数
 
 
 def _score_to_interval(score):
-    if score >= 95:
+    if score >= 100:
         return INTERVAL_GOOD
     elif score >= 70:
         return INTERVAL_OK
@@ -34,15 +34,15 @@ def update_review_after_session(user_id, text_id, score):
     if rec is None:
         # 第一次学这篇
         review_count = 1
-        consecutive_good = 1 if score >= 95 else 0
+        consecutive_good = 1 if score >= 100 else 0
     else:
         review_count = rec["review_count"] + 1
-        if score >= 95:
+        if score >= 100:
             consecutive_good = rec["consecutive_good"] + 1
         else:
             consecutive_good = 0  # 连续计数重置
 
-    # 连续三次≥95 → 已掌握（通关）
+    # 连续三次≥100 → 已掌握（通关）
     mastered = 1 if consecutive_good >= 3 else 0
 
     interval = _score_to_interval(score)
